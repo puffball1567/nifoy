@@ -41,13 +41,18 @@ function npmNotices(directories, warn) {
   return [...notices.keys()].sort().map(key => {
     const { pkg, label, texts, hasLicense } = notices.get(key)
     if (!hasLicense) {
-      // Platform-specific binaries can share the exact source and release of their parent.
-      const parent = [...notices.values()].find(item =>
-        item.hasLicense && item.pkg.optionalDependencies?.[pkg.name] === pkg.version &&
-        item.pkg.version === pkg.version && item.label === label &&
-        pkg.repository?.url && pkg.repository.directory &&
-        item.pkg.repository?.url === pkg.repository.url &&
-        item.pkg.repository.directory === pkg.repository.directory)
+      const parent = [...notices.values()].find(item => {
+        if (!item.hasLicense || item.pkg.version !== pkg.version || item.label !== label ||
+            !pkg.repository?.url || item.pkg.repository?.url !== pkg.repository.url) return false
+        // Ionic publishes the shared MIT text in core. React depends on that exact release.
+        if (pkg.name === '@ionic/react' && item.pkg.name === '@ionic/core') {
+          return label === 'MIT' && pkg.dependencies?.['@ionic/core'] === pkg.version &&
+            pkg.repository.url === 'git+https://github.com/ionic-team/ionic-framework.git'
+        }
+        // Platform-specific binaries can share a source directory with their parent.
+        return item.pkg.optionalDependencies?.[pkg.name] === pkg.version &&
+          pkg.repository.directory && item.pkg.repository.directory === pkg.repository.directory
+      })
       if (parent) {
         texts.push('No separate license file. See the notices for the same source release in ' +
           parent.pkg.name + '@' + parent.pkg.version + '.')

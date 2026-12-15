@@ -14,8 +14,8 @@ type
 const ModuleExts = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"]
 
 proc browserFile(name: string): bool =
-  if name.startsWith(".") or name in ["package.json", "package-lock.json", "tsconfig.json",
-      "nifoy.lock.json"] or '\\' in name or ':' in name: return false
+  if name.startsWith(".") or name in ["package.json", "package-lock.json", "tsconfig.json"] or
+      name.endsWith(".lock.json") or '\\' in name or ':' in name: return false
   let ext = name.splitFile.ext.toLowerAscii()
   ext in ModuleExts or ext in [
     ".css", ".scss", ".sass", ".less", ".styl", ".stylus", ".pcss", ".postcss",

@@ -28,7 +28,7 @@ nimble test -y
 node --test tests/test_notices.mjs
 ```
 
-For changes to project generation or Vite integration, build both starters
+For changes to project generation or Vite integration, build all three starters
 in a fresh directory. For test runner changes, also run `nifoy test` in
 [examples/counter](examples/counter). Add focused regression tests and update
 the relevant examples and docs. Include the user-visible changes and test

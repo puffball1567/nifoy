@@ -1,0 +1,7 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "name" "Nifoy App")
+  (kv "type" "react")
+  (kv "integrations" (oconstr
+    (kv "capacitor" (oconstr)))))

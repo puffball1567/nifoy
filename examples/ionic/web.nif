@@ -1,0 +1,8 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Home.nif")
+  (kv "framework" "react")
+  (kv "dependencies" (oconstr (kv "\40ionic/react" "^8.0.0")))
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "dist-web"))

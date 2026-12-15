@@ -1,15 +1,15 @@
 import std/[json, os, osproc, sets, strutils, tables, tempfiles]
 import nifkit/[document, json_export]
-import nifoy/[assets, files, frameworks, initialize, licenses, sources, watch]
+import nifoy/[assets, capacitor, files, frameworks, initialize, ionic, licenses, selection, sources, watch]
 
 const
-  NimblePkgVersion {.strdefine.} = "0.1.0"
-  LockName = "nifoy.lock.json"
+  NimblePkgVersion {.strdefine.} = "0.2.0"
   AddUsage = "nifoy add [--dev] PACKAGE[@VERSION]"
   InitUsage = "nifoy init [DIRECTORY] [--framework NAME]"
 
 type Project = object
-  root: string
+  root, path, lock: string
+  inputs: Selection
   config: JsonNode
   tree: NifDocument
   adapter: FrameworkAdapter
@@ -23,19 +23,20 @@ proc run(command: string; args: openArray[string]; directory: string) =
   let status = process.waitForExit()
   if status != 0: invalid(command & " exited with status " & $status)
 
-proc findProject(): string =
-  result = getCurrentDir()
-  while not fileExists(result / ConfigName):
-    let parent = result.parentDir
-    if parent == result or parent.len == 0: invalid("could not find " & ConfigName)
-    result = parent
-
-proc loadProject(root: string): Project =
-  result.root = root
-  result.tree = parseNif(readFile(root / ConfigName))
+proc loadProject(inputs: Selection): Project =
+  result.inputs = inputs
+  result.root = inputs.projectRoot()
+  result.path = inputs.configPath(result.root)
+  result.lock = result.path.changeFileExt("lock.json")
+  result.tree = parseNif(readFile(result.path))
   result.config = result.tree.renderJson().parseJson()
-  if result.config.kind != JObject: invalid(ConfigName & " must contain a JSON object")
+  if result.config.kind != JObject: invalid(result.path & " must contain a JSON object")
+  if inputs.entry.len > 0:
+    result.config["entry"] = %relativePath(inputs.entry, result.root, '/')
   result.adapter = selectFramework(result.config)
+
+proc generateSettings(project: Project; required = false) =
+  generateIonic(project.root, project.config, required, project.inputs.mobile)
 
 proc matchingLock(lock: string; wanted: JsonNode): bool =
   if lock.len == 0: return false
@@ -50,7 +51,7 @@ proc syncDependencies(project: Project; testing = false): string =
   if testing and runner notin wanted["devDependencies"] and runner notin wanted["dependencies"]:
     invalid("install the test runner with nifoy add --dev " & runner)
   let packageText = wanted.pretty() & "\n"
-  let saved = project.root / LockName
+  let saved = project.lock
   let working = web / "package-lock.json"
   let marker = web / ".dependencies"
   let lock = if fileExists(saved): readFile(saved) else: ""
@@ -66,7 +67,11 @@ proc syncDependencies(project: Project; testing = false): string =
   writeChanged(marker, packageText & result)
 
 proc buildSources(project: Project; testing: bool; command: var Command): Assets =
-  var plan = project.adapter.plan(project.root, project.config, testing)
+  if not testing and (project.config{"framework"}.getStr() == "ionic-react" or
+      project.inputs.mobile != default(array[2, string])):
+    project.generateSettings()
+  let anchor = if fileExists(project.root / ConfigName): ConfigName else: project.path.extractFilename
+  var plan = project.adapter.plan(project.root, project.config, testing, anchor)
   if plan.resolveTestArgs != nil:
     command.args = plan.resolveTestArgs(command.args)
   let web = project.root / workDir(testing)
@@ -105,7 +110,7 @@ proc buildSources(project: Project; testing: bool; command: var Command): Assets
           not previous.startsWith("node_modules/") and fileExists(web / previous):
         removeFile(web / previous)
   writeChanged(generatedList, $generated & "\n")
-  writeChanged(project.root / LockName, lock)
+  writeChanged(project.lock, lock)
   result = move(plan.assets)
 
 proc watchProject(project: Project; action: string; args: seq[string]; request: Command) =
@@ -113,7 +118,7 @@ proc watchProject(project: Project; action: string; args: seq[string]; request: 
   let testing = action == "test"
   let web = root / workDir(testing)
   var watched = watchDirs(root, project.config, testing)
-  var previous = sourceTimes(root, watched)
+  var previous = sourceTimes(root, watched, project.inputs)
   proc launch(command: Command): Process =
     startProcess(command.program, web, command.args, options = {poUsePath, poParentStreams})
   var command = request
@@ -125,17 +130,17 @@ proc watchProject(project: Project; action: string; args: seq[string]; request: 
   while server.running():
     sleep(250)
     try:
-      let latest = sourceTimes(root, watched)
+      let latest = sourceTimes(root, watched, project.inputs)
       if latest != previous or assets.refresh():
         previous = latest
-        let updated = loadProject(root)
+        let updated = loadProject(project.inputs)
         var nextCommand = updated.adapter.command(action, args)
         if nextCommand != request:
           invalid("restart nifoy to use the new frontend command")
         let nextWatch = watchDirs(root, updated.config, testing)
         if nextWatch != watched:
           watched = nextWatch
-          previous = sourceTimes(root, watched)
+          previous = sourceTimes(root, watched, project.inputs)
         assets = buildSources(updated, testing, nextCommand)
         # A selected NIF test may have changed its extension or explicit output.
         if nextCommand != command:
@@ -159,14 +164,30 @@ proc frontend(project: Project; action: string; args: seq[string]) =
   of generateOnce:
     discard buildSources(project, testing, command)
   of dependenciesOnly, previewBundle:
-    if testing or command.preparation == previewBundle or not fileExists(web / project.adapter.installedFile):
+    if testing or project.inputs.config.len > 0 or command.preparation == previewBundle or not fileExists(web / project.adapter.installedFile):
       let lock = syncDependencies(project, testing)
       if testing: createDir(web)
-      writeChanged(project.root / LockName, lock)
+      writeChanged(project.lock, lock)
     if command.preparation == previewBundle:
       for path, content in project.adapter.previewFiles(project.root, project.config):
         writeChanged(web / path, content)
   run(command.program, command.args, web)
+
+proc capacitorCommand(inputs: Selection; args: seq[string]) =
+  if args.len == 0 or args[0] in ["--help", "-h"]:
+    echo "Usage: ", CapUsage
+    echo "add, sync and copy build the web app first. open launches the native IDE."
+    return
+  let project = loadProject(inputs)
+  project.generateSettings()
+  let plan = planCap(project.root, project.config, args)
+  if plan.install.len > 0:
+    run("npm", [plan.install, "--include=dev", "--no-audit", "--no-fund"], project.root)
+  if not fileExists(project.root / CapCli):
+    invalid("could not find the project's Capacitor CLI after npm installation")
+  if plan.build:
+    frontend(project, "build", @[])
+  run("node", plan.args, project.root)
 
 proc keyIndex(node: NifNode; key: string): int =
   for index in 0 ..< node.len:
@@ -226,8 +247,8 @@ proc addPackage(project: Project; specifier: string; dev: bool) =
   var updated = project
   updated.config = project.tree.renderJson().parseJson()
   let lock = syncDependencies(updated)
-  writeChanged(project.root / ConfigName, updated.tree.renderNif() & "\n")
-  writeChanged(project.root / LockName, lock)
+  writeChanged(project.path, updated.tree.renderNif() & "\n")
+  writeChanged(project.lock, lock)
 
 proc initCommand(args: seq[string]) =
   var directory, framework: string
@@ -236,6 +257,7 @@ proc initCommand(args: seq[string]) =
     let arg = args[i]
     if arg in ["-h", "--help"]:
       echo "Usage: ", InitUsage
+      echo "Frameworks: react (default), solid, ionic-react"
       return
     elif arg == "--framework" and framework.len == 0 and i + 1 < args.len:
       inc i
@@ -253,15 +275,20 @@ proc initCommand(args: seq[string]) =
   echo "Run nifoy dev or nifoy build from the project directory."
 
 proc main() =
-  let args = commandLineParams()
+  var args = commandLineParams()
+  let inputs = selectInputs(args)
   if args.len == 0 or args[0] in ["-h", "--help"]:
     echo "Usage: ", InitUsage
     echo "       nifoy (dev | build | preview) [OPTIONS...]"
     echo "       nifoy vite [COMMAND] [OPTIONS...]"
     echo "       nifoy test [FILTERS...] [--watch | --ui] [--coverage] [OPTIONS...]"
+    echo "       nifoy ionic config"
+    echo "       ", CapUsage
     echo "       ", AddUsage
     echo "       nifoy normalize FILE | licenses [--npm]"
     echo "       nifoy --version"
+    echo "Project options before the command: --config FILE (-c), --entry FILE,"
+    echo "  --ionic-config FILE, --capacitor-config FILE (each selects a .nif file)"
     echo "Run nifoy vite --help for the project's Vite options."
     return
   case args[0]
@@ -270,20 +297,31 @@ proc main() =
   of "init":
     initCommand(args)
   of "dev", "build", "preview", "vite", "test":
-    frontend(loadProject(findProject()), args[0], args[1 .. ^1])
+    frontend(loadProject(inputs), args[0], args[1 .. ^1])
+  of "ionic":
+    if args != @["ionic", "config"]: invalid("usage: nifoy ionic config")
+    let project = loadProject(inputs)
+    project.generateSettings(required = true)
+  of "cap":
+    capacitorCommand(inputs, args[1 .. ^1])
   of "licenses":
     if args.len == 1:
       stdout.write CliNotices
     elif args == @["licenses", "--npm"]:
-      let web = findProject() / WebDir
+      let root = inputs.projectRoot()
+      let web = root / WebDir
       if not fileExists(web / "package-lock.json") or not dirExists(web / "node_modules"):
         invalid("no installed npm packages found. Run nifoy dev or nifoy build first")
-      run("node", ["--input-type=module", "-e", NpmNotices & "\ninstalledNotices()"], web)
+      let report = @["--input-type=module", "-e", NpmNotices & "\ninstalledNotices()"]
+      run("node", report, web)
+      if fileExists(root / CapConfig) and fileExists(root / "package-lock.json") and
+          dirExists(root / "node_modules"):
+        run("node", report, root)
     else: invalid("usage: nifoy licenses [--npm]")
   of "add":
     let dev = args.len > 1 and args[1] in ["--dev", "-D"]
     if args.len != (if dev: 3 else: 2): invalid("usage: " & AddUsage)
-    addPackage(loadProject(findProject()), args[^1], dev)
+    addPackage(loadProject(inputs), args[^1], dev)
   of "normalize":
     if args.len != 2: invalid("usage: nifoy normalize FILE")
     echo parseNif(normalizeTemplate(readFile(args[1]))).renderNif()

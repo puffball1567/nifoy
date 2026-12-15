@@ -10,6 +10,7 @@ proc workDir*(testing: bool): string =
 
 type WebSettings* = object
   testing*: bool
+  testAnchor*: string
   outDir*, base*: string
   proxy*: JsonNode
   manifest*: JsonNode

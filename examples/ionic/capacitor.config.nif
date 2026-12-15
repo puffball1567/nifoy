@@ -1,0 +1,5 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "appId" "com.example.nifoy")
+  (kv "appName" "Nifoy App"))

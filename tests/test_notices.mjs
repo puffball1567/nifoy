@@ -60,3 +60,41 @@ test('license report includes bundled packages, notices and supplemental text', 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('Ionic React shares the MIT notice only with the matching Ionic core release', () => {
+  const cwd = process.cwd()
+  const root = mkdtempSync(join(tmpdir(), 'nifoy-ionic-notices-'))
+  try {
+    process.chdir(root)
+    writeFileSync('.generated.json', '[]')
+    const repo = {url: 'git+https://github.com/ionic-team/ionic-framework.git'}
+    const dirs = ['react', 'core'].map(name => resolve('node_modules/@ionic', name))
+    const warnings = []
+    const contents = []
+    const context = {
+      warn: text => warnings.push(text), getModuleIds: () => [],
+      emitFile: file => contents.push(file.source)
+    }
+    for (const dir of dirs) mkdirSync(dir, {recursive: true})
+    writeFileSync(join(dirs[0], 'package.json'), JSON.stringify({
+      name: '@ionic/react', version: '8.1.0', license: 'MIT', repository: repo,
+      dependencies: {'@ionic/core': '8.1.0'}
+    }))
+    writeFileSync(join(dirs[1], 'LICENSE'), 'Ionic license text')
+    for (const version of ['8.1.0', '8.2.0']) {
+      writeFileSync(join(dirs[1], 'package.json'), JSON.stringify({
+        name: '@ionic/core', version, license: 'MIT', repository: repo
+      }))
+      thirdPartyNotices('').generateBundle.call(context, {}, {
+        main: {type: 'chunk', moduleIds: dirs.map(dir => join(dir, 'index.js'))}
+      })
+    }
+    assert.match(contents[0], /Ionic license text/)
+    assert.match(contents[0], /same source release in @ionic\/core@8.1.0/)
+    assert.equal(warnings.length, 1)
+    assert.match(contents[1], /@ionic\/react@8.1.0 has no license text/)
+  } finally {
+    process.chdir(cwd)
+    rmSync(root, {recursive: true, force: true})
+  }
+})

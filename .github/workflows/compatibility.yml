@@ -51,7 +51,7 @@ jobs:
           nimble install -y
           nimble test -y
           node --test tests/test_notices.mjs
-      - name: Build both starters and run Vitest
+      - name: Build React and Solid starters and run Vitest
         if: env.PROMOTION != 'true'
         run: |
           set -euo pipefail
@@ -67,3 +67,29 @@ jobs:
           nifoy test
           nifoy test tests/logic.spec.nif
           nifoy build
+      - name: Generate Ionic settings and sync both native projects
+        if: env.PROMOTION != 'true'
+        env:
+          CAPACITOR_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.nimble/bin:$PATH"
+          nifoy init "$RUNNER_TEMP/mobile" --framework ionic-react
+          cp examples/ionic/web.nif "$RUNNER_TEMP/mobile/"
+          cd "$RUNNER_TEMP/mobile"
+          nifoy ionic config
+          test -s ionic.config.json && test -s capacitor.config.json
+          test ! -d node_modules && test ! -d .nifoy/web
+          nifoy --config web.nif build
+          test -s dist-web/index.html
+          test -s web.lock.json
+          nifoy cap add android
+          nifoy cap add ios --packagemanager SPM
+          (cd frontend/views && nifoy cap sync)
+          grep -q '^@ionic/react@' dist/THIRD_PARTY_LICENSES.txt
+          if grep -q '^@capacitor/cli@' dist/THIRD_PARTY_LICENSES.txt; then exit 1; fi
+          for destination in android/app/src/main/assets/public ios/App/App/public; do
+            find dist -type f -print0 | while IFS= read -r -d '' file; do
+              cmp "$file" "$destination/${file#dist/}"
+            done
+          done

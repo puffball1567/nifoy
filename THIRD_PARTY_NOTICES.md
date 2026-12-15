@@ -13,21 +13,34 @@ notices and license texts embedded in the executable.
 | Schubfach in Nim's standard library | 2020 Alexander Bolz | [Boost Software License 1.0](licenses/BSL-1.0.txt) |
 | Nim's Windows environment helper, adapted from Folly | Facebook, Inc. and its affiliates | [Apache License 2.0](licenses/Apache-2.0.txt) |
 
-## Frontend applications
+## Tools installed separately
 
-The adapters use [React and React DOM](https://github.com/facebook/react/blob/main/LICENSE)
-or [Solid](https://github.com/solidjs/solid/blob/main/LICENSE) with
-[Vite](https://github.com/vitejs/vite/blob/main/packages/vite/LICENSE.md)
-and [plugin-react](https://github.com/vitejs/vite-plugin-react) or
-[vite-plugin-solid](https://github.com/solidjs/solid-vite-plugin).
-The installed versions depend on the project's configuration and lockfile.
+Nifoy invokes Nim, npm, Vite, Vitest and the project's Capacitor CLI as
+external programs. The Nifoy distribution includes its own starter source.
+Developers install the tools and framework packages separately. Run
+`nifoy licenses --npm` for an inventory of installed dependencies, including
+development tools. It reads the web lockfile and, for Capacitor projects,
+the installed root packages. This inventory is for inspection.
 
-Run `nifoy licenses --npm` in the application to inspect installed npm
-packages, including transitive dependencies and development tools.
-Production builds include `THIRD_PARTY_LICENSES.txt` with notices from
-packages used in the bundle and the Nim runtime when applicable.
-For additional libraries, fonts, images, or other material outside npm,
-put the required notices in `THIRD_PARTY_NOTICES.txt` next to `nifoy.nif`.
+## Code distributed with an application
+
+The generated Vite configuration writes `THIRD_PARTY_LICENSES.txt` next to
+the production bundle. It collects notices for code and assets included in
+the web build, including the Nim runtime and Vite's preload polyfill when
+used. The selected framework may contribute [React and React DOM](https://github.com/facebook/react/blob/main/LICENSE),
+[Solid](https://github.com/solidjs/solid/blob/main/LICENSE) or
+[Ionic Framework](https://github.com/ionic-team/ionic-framework/blob/main/LICENSE).
+The actual versions come from the application lockfile.
+
+If `@ionic/react` omits its license file, the report references the MIT text
+from `@ionic/core` only when the versions, repository, exact dependency and
+license agree. Missing or mismatched texts still produce warnings.
+
+Capacitor copies the web report with the web assets. For a native release,
+review the [Capacitor runtime](https://github.com/ionic-team/capacitor/blob/main/LICENSE),
+platform libraries and plugins included in the native binary separately.
+For additional libraries, fonts, images or other material outside the web
+report, put notices in `THIRD_PARTY_NOTICES.txt` next to `nifoy.nif`.
 Review missing-text warnings and the resulting file before distribution.
 
 ## Optional backend examples

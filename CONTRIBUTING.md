@@ -7,7 +7,9 @@ files, compiles Nim and runs the frontend tools.
 ## Branches and pull requests
 
 - Start feature, fix, documentation and CI branches from `devel`. Send regular
-  pull requests to `devel`.
+  pull requests to `devel`, the default branch. Keep your branch up to date,
+  resolve review threads and get one approval after the latest push. Use a
+  merge commit or squash merge.
 - Prepare releases on `release/vX.Y` or `release/vX.Y.Z` and merge the
   preparation PR into `devel`. After the compatibility run succeeds, open a
   PR from `devel` to `main`. The merge must preserve the verified tree.
@@ -26,7 +28,7 @@ nimble test -y
 node --test tests/test_notices.mjs
 ```
 
-For changes to project generation or Vite integration, build both starters
+For changes to project generation or Vite integration, build all three starters
 in a fresh directory. For test runner changes, also run `nifoy test` in
 [examples/counter](examples/counter). Add focused regression tests and update
 the relevant examples and docs. Include the user-visible changes and test

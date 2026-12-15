@@ -1,0 +1,11 @@
+(.nif27)
+(.lang "ts")
+(ts
+  (import "\40ionic/react" (only setupIonicReact))
+  (import "\40ionic/react/css/core.css")
+  (import "\40ionic/react/css/padding.css")
+  (module
+```ts
+setupIonicReact()
+```
+  ))

@@ -2,7 +2,7 @@
 
 ## 目的
 
-Nifoy は NIF と Nim を使うフロントエンド開発ツール。画面とプロジェクト設定を NIF で書き、ブラウザーで動かす Nim コードを JavaScript にコンパイルして ES モジュールとして取り込む。画面には React や Solid のコンポーネントを使える。状態管理やイベント処理はテンプレート内に TypeScript で書ける。
+Nifoy は NIF と Nim を使うフロントエンド開発ツール。画面とプロジェクト設定を NIF で書き、ブラウザーで動かす Nim コードを JavaScript にコンパイルして ES モジュールとして取り込む。画面には React、Ionic React、Solid のコンポーネントを使える。状態管理やイベント処理はテンプレート内に TypeScript で書ける。
 
 Nifoy は Nifkit を呼び出し、返された生成計画に従って Nim をコンパイルし、TS・TSX・JavaScript を配置する。NIF の構文や各ノードの意味、TS・TSX への変換規則は Nifkit が定義する。Nifkit は単独でも使える。
 
@@ -25,7 +25,7 @@ Nifoy 本体は Nim で実装する。アプリごとに `nifoy.nif` の `framew
 
 [アダプター](../src/nifoy/adapter.nim)は、既定の依存と開発・本番用コマンドを提供する。`build` と `dev` では、プロジェクトルートと設定を受け取り、生成するソース、設定・起動用ファイル、Nim ソースと JS 出力先の組を `BuildPlan` にまとめて返す。`add` はテンプレートの変換を必要としない。
 
-React と Solid は [TSX と Vite を使う実装](../src/nifoy/vite_tsx.nim)を共有する。ここで単一の `entry` を読み、編集用構文を正規化するローダーを渡して `planTsxProject(projectRoot, entry, loader)` を呼ぶ。Nifkit は型付き import をたどり、入口の出力先、出力パスごとの TS・TSX、Nim のビルド入力をメモリ上で返す。既にモジュール指定子が確定しているツリーには `renderTsModule` と `renderTsxModule` も使える。
+React、Ionic React、Solid は [TSX と Vite を使う実装](../src/nifoy/vite_tsx.nim)を共有する。ここで単一の `entry` を読み、編集用構文を正規化するローダーを渡して `planTsxProject(projectRoot, entry, loader)` を呼ぶ。Nifkit は型付き import をたどり、入口の出力先、出力パスごとの TS・TSX、Nim のビルド入力をメモリ上で返す。既にモジュール指定子が確定しているツリーには `renderTsModule` と `renderTsxModule` も使える。
 
 画面のルーティングはアプリが選ぶフレームワークやライブラリに任せる。将来 SvelteKit などを追加する場合、アダプターはそのフレームワークの規約に沿ってファイルを配置し、ビルドを起動する。共通の `BuildPlan` は TSX、Vite、入口の数を規定しない。SvelteKit は現時点では未対応。
 
@@ -89,7 +89,7 @@ Nifkit のコーデックの対象は NIF 2027 と BIF v5。Nimony の `niftools
 
 ## プロジェクト設定と開発の流れ
 
-`nifoy init [DIRECTORY]` でプロジェクトを作る。ディレクトリの省略時は現在地を使う。既定は React で、`--framework solid` でも初期化できる。アダプターが設定とサンプルを用意し、Nifoy が全ファイルの衝突を確認してから書き込む。既存の `.gitignore` は維持する。
+`nifoy init [DIRECTORY]` でプロジェクトを作る。ディレクトリの省略時は現在地を使う。既定は React で、`--framework solid` と `--framework ionic-react` でも初期化できる。アダプターが設定とサンプルを用意し、Nifoy が全ファイルの衝突を確認してから書き込む。既存の `.gitignore` は維持する。
 
 `nifoy.nif` は NIF の JSON 方言で書く。`(oconstr (kv key value) …)` がオブジェクト、`(aconstr …)` が配列になる。Nifkit の JSON エクスポーターを通じて設定を読み、Nifoy が `package.json`、`tsconfig.json`、`vite.config.mjs` を組み立てる。
 
@@ -114,7 +114,7 @@ Nifkit のコーデックの対象は NIF 2027 と BIF v5。Nimony の `niftools
 
 ### Vite の操作
 
-React と Solid のアダプターは `.nifoy/web/` でプロジェクトにインストールした Vite を起動する。`dev`、`build`、`preview` のオプションはそのまま Vite に渡す。コマンドラインの相対パスはこのディレクトリが基準になる。
+React、Ionic React、Solid のアダプターは `.nifoy/web/` でプロジェクトにインストールした Vite を起動する。`dev`、`build`、`preview` のオプションはそのまま Vite に渡す。コマンドラインの相対パスはこのディレクトリが基準になる。
 
 | 操作 | Nifoy の処理 |
 | --- | --- |
@@ -125,6 +125,14 @@ React と Solid のアダプターは `.nifoy/web/` でプロジェクトにイ�
 | `nifoy vite --version`、`nifoy vite build --help` | Vite が未導入なら依存をそろえ、NIF と Nim のビルドを省略する |
 
 `nifoy vite` からも Vite のコマンドを直接呼べる。`nifoy vite build` と `nifoy vite preview` では、それぞれ `nifoy build`、`nifoy preview` と同じ準備を行う。
+
+### Ionic React と Capacitor
+
+[Ionic サンプル](../examples/ionic/README.md)は React のマウント処理を再利用し、Ionic の依存とモバイル用 viewport を追加する。画面と実行時の初期化は NIF の TSX と TS で記述し、計算は Nim に任せる。
+
+`nifoy ionic config` は Nifkit の JSON 変換を使って、プロジェクト直下の `ionic.config.nif` と `capacitor.config.nif` を同名の JSON に変換する。両方を先に検査し、生成後に編集された JSON を保護する。Ionic React の `dev` と `build` はこの処理を自動で行う。`watch` が `frontend/` だけでも、両設定ファイルは監視される。
+
+`nifoy cap` はプロジェクト直下の npm 依存から Capacitor CLI を起動する。`add`、`copy`、`sync` は `outDir` と `webDir` の一致を確認してから Web をビルドする。`open` は IDE を起動する。ネイティブのコンパイルと署名は各プラットフォームのツールが担当する。
 
 ### フロントエンドテスト
 
@@ -139,7 +147,7 @@ Vitest のテスト本文は `module` に書く。JSX を含む [Counter.test.ni
 
 ### ライセンス表記
 
-`nifoy licenses` は CLI に収録した[サードパーティのライセンス](../THIRD_PARTY_NOTICES.md)を表示する。`nifoy licenses --npm` は現在インストールされている npm パッケージを開発用の依存も含めて調べる。
+`nifoy licenses` は CLI に収録した[サードパーティのライセンス](../THIRD_PARTY_NOTICES.md)を表示する。`nifoy licenses --npm` は現在インストールされている npm パッケージを開発用の依存も含めて調べる。Capacitor プロジェクトではルートの依存も調べる。外部コマンドとして呼び出すツールは CLI の同梱物に含めない。ネイティブアプリに組み込むライブラリは別途確認する。
 
 生成した Vite 設定では、ビルド時にバンドルのモジュール情報から npm パッケージを特定し、出力先に `THIRD_PARTY_LICENSES.txt` を作る。Nim から生成した JS が含まれる場合は、文字列変換などの共通処理に対応する Nim の著作権表示と MIT ライセンス本文もこのファイルに収録する。アプリ画面に表示を追加する処理はない。
 
@@ -200,6 +208,6 @@ Jazzy Framework や Prologue を使う場合も同じ分担になる。ブラウ
 ## 検証済みの範囲と未決事項
 
 - Nifkit の `nimble verify` と Nimony `niftools` との往復テストが通過した。Nifoy の編集用構文も、標準 NIF への変換をテストしている。
-- React と Solid の本番ビルドを確認した。React はブラウザーでも、Nifkit が解決した別 NIF の import、Nim 関数の呼び出し、状態を保持したテンプレート更新、出力先変更、無効な編集からの復旧、Nim 変更後のページ更新を確認した。
+- React、Ionic React、Solid の本番ビルドを確認した。React はブラウザーでも、Nifkit が解決した別 NIF の import、Nim 関数の呼び出し、状態を保持したテンプレート更新、出力先変更、無効な編集からの復旧、Nim 変更後のページ更新を確認した。
 - `nifoy add` で依存宣言とロックファイルが更新され、ロックに基づく新規作業領域での `npm ci` と本番ビルドも確認した。
 - Solid の開発時の更新は実ブラウザーでの確認が残っている。

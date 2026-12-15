@@ -123,8 +123,8 @@ proc planViteTsx(root: string; config: JsonNode; settings: WebSettings; plugin, 
     let suite = testEntry(root, config, outDir, EntryFile, setup)
     var outputs: Table[string, string]
     # The loader needs an existing path at the project root for relative imports.
-    let anchor = expandFilename(root / ConfigName)
-    plan = planTsxProject(root, ConfigName, proc(path: string): NifDocument =
+    let anchor = expandFilename(root / settings.testAnchor)
+    plan = planTsxProject(root, settings.testAnchor, proc(path: string): NifDocument =
       if path == anchor: return suite
       let loaded = loadTemplate(path, localFiles)
       let source = relativePath(path, root, '/')
@@ -144,8 +144,11 @@ proc planViteTsx(root: string; config: JsonNode; settings: WebSettings; plugin, 
     let path = "./" & relativePath(plan.entry, "src", '/')
     result.support[EntryFile] = "import View from " & $(%path) & "\n" & mount
     result.support["vite.config.mjs"] = viteConfig(options, plugin)
+    let viewport = if config{"framework"}.getStr() == "ionic-react":
+                     """<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">"""
+                   else: ""
     result.support["index.html"] =
-      "<!doctype html>\n<html><head><meta charset=\"utf-8\"></head><body>" &
+      "<!doctype html>\n<html><head><meta charset=\"utf-8\">" & viewport & "</head><body>" &
       "<div id=\"app\"></div><script type=\"module\" src=\"/" & EntryFile &
       "\"></script></body></html>\n"
   result.assets = move(localFiles)

@@ -2,7 +2,7 @@
 
 ## v0.2.1
 
-The English and Japanese guides now show how to place a React component
+The Getting Started guide now shows how to place a React component
 written in Nim on a NIF page and build the production bundle with
 `nifoy build`. The [runnable example](https://github.com/puffball1567/nifoy/tree/v0.2.1/examples/nim-component)
 implements the button, state and click handler in `counter.nim` and shows

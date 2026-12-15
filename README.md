@@ -20,7 +20,7 @@ division applies when the backend is written in Nim.
 **Why “Nifoy”?** It sounds a bit like an English word, and we thought it
 had a cute ring to it.
 
-[Getting Started](#getting-started) · [Commands](#commands) · [日本語ガイド](doc/getting-started.ja.md) · [Changelog](CHANGELOG.md)
+[Getting Started](#getting-started) · [Commands](#commands) · [Design notes](doc/design.md) · [Changelog](CHANGELOG.md)
 
 ## Getting Started
 
@@ -356,7 +356,7 @@ nifoy dev
 - [Backend integration](examples/backend/README.md) connects to a separately
   running API with a development proxy and a production manifest.
 
-See the [design notes in Japanese](doc/design.md) and [contributing guide](CONTRIBUTING.md).
+See the [design notes](doc/design.md) and [contributing guide](CONTRIBUTING.md).
 
 ## Test the frontend
 

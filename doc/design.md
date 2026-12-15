@@ -2,7 +2,7 @@
 
 ## 目的
 
-Nifoy は NIF と Nim を使うフロントエンド開発ツール。画面とプロジェクト設定を NIF で書き、ブラウザーで動かす Nim コードを JavaScript にコンパイルして ES モジュールとして取り込む。画面には React、Ionic React、Solid のコンポーネントを使える。状態管理やイベント処理はテンプレート内に TypeScript で書ける。
+Nifoy は NIF と Nim を使うフロントエンド開発ツール。画面とプロジェクト設定を NIF で書き、ブラウザーで動かす Nim コードを JavaScript にコンパイルして ES モジュールとして取り込む。画面には React、Ionic React、Solid のコンポーネントを使える。状態管理やイベント処理はテンプレート内に TypeScript で書ける。[Nim で実装した React コンポーネント](../examples/nim-component/frontend/counter.nim)を [NIF の画面](../examples/nim-component/frontend/views/Home.nif)から読み込むこともできる。この例では Nim の JavaScript 連携機能を使って React を呼び出す。
 
 Nifoy は Nifkit を呼び出し、返された生成計画に従って Nim をコンパイルし、TS・TSX・JavaScript を配置する。NIF の構文や各ノードの意味、TS・TSX への変換規則は Nifkit が定義する。Nifkit は単独でも使える。
 

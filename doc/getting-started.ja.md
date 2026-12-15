@@ -1,6 +1,10 @@
 # Nifoy を使い始める
 
-Nifoy は NIF で書いた画面と Nim のロジックを Vite で動かすフロントエンド用 CLI です。React、Ionic React、Solid に対応しています。API サーバーや画面のルーティングはアプリ側で管理します。
+NIF で画面を組み立て、Nim で書いたコンポーネントを配置すると、**`nifoy build`** で本番用のバンドルを作れます。NIF 内の TypeScript で状態やイベントを扱い、Nim に計算を任せる方法もあります。
+
+Nifkit が NIF から TSX と import 文を生成します。Nifoy は参照先の Nim モジュールを `nim js` でコンパイルし、生成したファイルを配置して npm の依存をそろえます。最後に Vite が画面と Nim 由来の JavaScript をまとめます。
+
+Nifoy は React、Ionic React、Solid に対応しています。API サーバーや画面のルーティングはアプリ側で管理します。
 
 ## インストール
 
@@ -8,14 +12,14 @@ Nifoy は NIF で書いた画面と Nim のロジックを Vite で動かすフ�
 
 Linux x86-64 では、リリースの CLI アーカイブを展開して `nifoy` を `PATH` の通った場所に置く方法もあります。Nifkit は実行ファイルに組み込まれています。アプリの開発には Nim、Node.js、npm が必要です。
 
-[v0.2 のソース](https://github.com/puffball1567/nifoy/releases/tag/v0.2) を展開し、`nifoy.nimble` のあるディレクトリで実行します。
+[v0.2.1 のソース](https://github.com/puffball1567/nifoy/releases/tag/v0.2.1) を展開し、`nifoy.nimble` のあるディレクトリで実行します。
 
 ```sh
 nimble install -y
 nifoy --version
 ```
 
-Nimble が Nifkit 0.5.2 以上をインストールします。`nifoy 0.2.0` と出れば準備完了です。コマンドが見つからない場合は Nimble の実行ファイルの配置先（通常は `~/.nimble/bin`）を `PATH` に追加してください。
+Nimble が Nifkit 0.5.2 以上をインストールします。`nifoy 0.2.1` と出れば準備完了です。コマンドが見つからない場合は Nimble の実行ファイルの配置先（通常は `~/.nimble/bin`）を `PATH` に追加してください。
 
 ## 最初の画面を動かす
 
@@ -46,6 +50,57 @@ nifoy preview
 ```
 
 新規プロジェクトでは `dist/` に配信用ファイルが生成されます。`preview` は直前のビルドを確認するコマンドです。ソースを更新したら再度ビルドしてください。出力先は `nifoy.nif` の `outDir` で変更できます。既存の同名ファイルを上書きするため、専用ディレクトリを指定します。
+
+## Nim で書いた React コンポーネントを NIF に配置する
+
+先ほど作った React スターターの `frontend/views/Home.nif` を次の内容に置き換え、`frontend/counter.nim` を追加します。
+
+**[frontend/views/Home.nif](../examples/nim-component/frontend/views/Home.nif)** では、`Counter` を読み込み、見出しの下に配置します。`../counter.nim` はこの NIF ファイルから見た相対パスです。
+
+```nif
+(.nif27)
+(.lang "tsx")
+(tsx
+  (import (nim "../counter.nim") (only Counter))
+  (main
+    (h1 "Nim component")
+    (Counter)))
+```
+
+**[frontend/counter.nim](../examples/nim-component/frontend/counter.nim)** では、ボタンの描画、状態管理、クリック時の処理を書きます。Nim の JavaScript 連携機能で React の `useState` と `createElement` を呼び、最後の行で `Counter` を ES モジュールとして公開します。
+
+```nim
+import std/jsffi
+
+{.emit: "import { createElement, useState } from 'react';".}
+
+proc useCount(initial: int): JsObject {.importjs: "useState(#)".}
+proc value(state: JsObject): int {.importjs: "#[0]".}
+proc update(state: JsObject; next: int) {.importjs: "#[1](#)".}
+proc button(onClick: proc (); label: cstring): JsObject {.
+  importjs: "createElement('button', { onClick: # }, #)".}
+
+proc Counter(): JsObject {.exportc.} =
+  let state = useCount(0)
+  let count = state.value
+  proc increment() =
+    state.update(count + 1)
+  button(increment, cstring("Count: " & $count))
+
+{.emit: "export { Counter };".}
+```
+
+もう一度 `nifoy build` と `nifoy preview` を実行します。付属の[完成例](../examples/nim-component/README.md)を使う場合は、Nifoy のソースを展開したディレクトリから次のコマンドを実行します。
+
+```sh
+cd examples/nim-component
+nifoy build
+nifoy preview
+```
+
+プレビューで **Count: 0** を押すと **Count: 1** に変わります。完成例では、プレビューを止めて `nifoy test` を実行すると、[2 回続けて押すテスト](../examples/nim-component/frontend/views/Home.test.nif)も試せます。
+
+[もう一つのカウンター](../examples/counter/frontend/views/Counter.nif)では、描画や状態管理を NIF 内の TypeScript に書き、数値を増やす処理だけを Nim に任せています。
 
 ## Ionic React で Android・iOS 向けに準備する
 

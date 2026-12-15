@@ -1,0 +1,12 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Home.nif")
+  (kv "framework" "react")
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "dist")
+  (kv "devDependencies" (oconstr
+    (kv "vitest" "^5.0.5")
+    (kv "jsdom" "^27.0.1")))
+  (kv "test" (oconstr
+    (kv "environment" "jsdom"))))

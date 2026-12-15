@@ -1,10 +1,15 @@
 # Nifoy
 
-Nifoy is a frontend build tool for NIF templates and Nim code that runs in
-the browser. Nifoy calls Nifkit to resolve imports and generate TypeScript
-and TSX. It compiles the referenced Nim modules to JavaScript and places
-the files in a Vite project. It runs npm to install frontend dependencies
-and Vite to serve or bundle the application.
+Nifoy builds web frontends from NIF and Nim. Write the layout in NIF,
+place a [React component written in Nim](#a-react-component-in-nim) on the
+page, and run **`nifoy build`** to create a production bundle.
+You can also [write the component in NIF with TypeScript](examples/counter/frontend/views/Counter.nif)
+and call Nim functions for the application logic.
+
+Nifkit generates TSX and resolves the imports. Nifoy runs `nim js` on the
+referenced Nim modules, places the generated files in a Vite project and
+installs the npm dependencies. Vite bundles the page and the compiled
+JavaScript together.
 
 For example, a React page can request `/api/users` from a Laravel API.
 React Router can handle navigation between screens. Laravel handles the API
@@ -23,14 +28,14 @@ had a cute ring to it.
 
 Install [Nim](https://nim-lang.org/install.html) 2.2 or later with Nimble,
 Git, and [Node.js](https://nodejs.org/) with npm. Node.js 24 LTS is a good
-choice for all starters and the Vitest example. Keep Nim on your path
+choice for all starters and the Vitest examples. Keep Nim on your path
 because Nifoy calls `nim js` when you build your application.
 
 On Linux x86-64, you can also extract the CLI archive from the release and
 put the `nifoy` executable on your `PATH`. Run `nifoy --version` to check it.
 The binary includes Nifkit. You still need Nim, Node.js and npm for projects.
 
-From the extracted [v0.2 source archive](https://github.com/puffball1567/nifoy/releases/tag/v0.2)
+From the extracted [v0.2.1 source archive](https://github.com/puffball1567/nifoy/releases/tag/v0.2.1)
 or a checkout of the tag, run these commands in the directory containing
 `nifoy.nimble`.
 
@@ -40,7 +45,7 @@ nifoy --version
 ```
 
 Nimble installs [Nifkit](https://github.com/puffball1567/nifkit) 0.5.2 or
-later. The v0.2 release reports `nifoy 0.2.0`. If the shell cannot find
+later. The v0.2.1 release reports `nifoy 0.2.1`. If the shell cannot find
 `nifoy`, add Nimble's binary directory (usually `~/.nimble/bin`) to your
 `PATH` and reopen the terminal.
 
@@ -82,6 +87,64 @@ New projects write the deployable files to `dist/`, including
 by Vite. To use a different destination, edit `outDir` in
 [`nifoy.nif`](#project-settings). Nifoy regenerates `.nifoy/web/` from
 the project sources, so make edits in `frontend/`.
+
+#### A React component in Nim
+
+The [Nim component example](examples/nim-component/README.md) puts a counter
+below a heading. To try it in the React starter you just created, replace
+`frontend/views/Home.nif` with this page and add `frontend/counter.nim` below.
+
+**[frontend/views/Home.nif](examples/nim-component/frontend/views/Home.nif)**
+selects the component and places it on the page.
+
+```nif
+(.nif27)
+(.lang "tsx")
+(tsx
+  (import (nim "../counter.nim") (only Counter))
+  (main
+    (h1 "Nim component")
+    (Counter)))
+```
+
+**[frontend/counter.nim](examples/nim-component/frontend/counter.nim)**
+defines the button, state and click handler. Nim's JavaScript interop
+calls React's `useState` and `createElement`. The final line exports the
+component under the name used by the NIF import.
+
+```nim
+import std/jsffi
+
+{.emit: "import { createElement, useState } from 'react';".}
+
+proc useCount(initial: int): JsObject {.importjs: "useState(#)".}
+proc value(state: JsObject): int {.importjs: "#[0]".}
+proc update(state: JsObject; next: int) {.importjs: "#[1](#)".}
+proc button(onClick: proc (); label: cstring): JsObject {.
+  importjs: "createElement('button', { onClick: # }, #)".}
+
+proc Counter(): JsObject {.exportc.} =
+  let state = useCount(0)
+  let count = state.value
+  proc increment() =
+    state.update(count + 1)
+  button(increment, cstring("Count: " & $count))
+
+{.emit: "export { Counter };".}
+```
+
+Run `nifoy build` and `nifoy preview` again. Alternatively, run the complete
+example from the root of the Nifoy source tree.
+
+```sh
+cd examples/nim-component
+nifoy build
+nifoy preview
+```
+
+Click **Count: 0** in the preview. The label changes to **Count: 1**.
+The complete example includes a [Vitest test](examples/nim-component/frontend/views/Home.test.nif)
+that checks two successive clicks. Run it with `nifoy test` in the example directory.
 
 ### 4. Try Ionic React and Capacitor
 
@@ -285,6 +348,7 @@ nifoy test
 nifoy dev
 ```
 
+- [Nim component](examples/nim-component/README.md) places a React button written in Nim on a NIF page.
 - [Counter](examples/counter) combines React state, another NIF component
   and a Nim function. Its default build destination is `.nifoy/web/dist/`.
 - [Ionic React](examples/ionic/README.md) runs a Nim counter in an Ionic page.

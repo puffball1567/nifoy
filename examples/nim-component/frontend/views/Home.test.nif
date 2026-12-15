@@ -1,0 +1,28 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (import "vitest" (only it expect vi))
+  (import "react" (only act))
+  (import "react-dom/client" (only createRoot))
+  (import (nif "./Home.nif") (default Home))
+  (module
+```tsx
+it("renders the Nim counter and increments on each click", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  try {
+    await act(() => root.render(<Home />))
+    const button = container.querySelector("button")!
+    expect(button.textContent).toBe("Count: 0")
+    await act(() => button.click())
+    expect(button.textContent).toBe("Count: 1")
+    await act(() => button.click())
+    expect(button.textContent).toBe("Count: 2")
+  } finally {
+    await act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})
+```
+  ))

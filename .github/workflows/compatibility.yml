@@ -67,6 +67,9 @@ jobs:
           nifoy test
           nifoy test tests/logic.spec.nif
           nifoy build
+          cd ../nim-component
+          nifoy test
+          nifoy build
       - name: Generate Ionic settings and sync both native projects
         if: env.PROMOTION != 'true'
         env:

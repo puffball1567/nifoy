@@ -50,3 +50,6 @@ suite "Frontend commands":
     check "Andreas Rumpf" in CliNotices
     check "Boost Software License - Version 1.0" in CliNotices
     check "Apache License" in CliNotices
+    check "Jazzy Framework" notin CliNotices
+    check "Capacitor" notin CliNotices
+    check "Vite" notin CliNotices

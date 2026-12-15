@@ -24,9 +24,11 @@ type
     installedFile*, testPackage*, testInstalledFile*: string
     sourceExtensions*: seq[string]
 
-proc plan*(adapter: FrameworkAdapter; root: string; config: JsonNode; testing = false): BuildPlan =
+proc plan*(adapter: FrameworkAdapter; root: string; config: JsonNode; testing = false;
+           testAnchor = ConfigName): BuildPlan =
   var settings = webSettings(root, config)
   settings.testing = testing
+  settings.testAnchor = testAnchor
   result = adapter.planFiles(root, config, settings)
   for path in result.sources.keys: result.assets.reserve(path)
   for path in result.support.keys: result.assets.reserve(path)

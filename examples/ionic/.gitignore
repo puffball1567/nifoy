@@ -1,0 +1,6 @@
+/.nifoy/
+/dist/
+/node_modules/
+/ionic.config.json
+/capacitor.config.json
+/dist-web/

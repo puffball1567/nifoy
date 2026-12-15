@@ -1,0 +1,7 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Home.nif")
+  (kv "framework" "ionic-react")
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "dist"))

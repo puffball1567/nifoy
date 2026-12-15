@@ -23,14 +23,14 @@ had a cute ring to it.
 
 Install [Nim](https://nim-lang.org/install.html) 2.2 or later with Nimble,
 Git, and [Node.js](https://nodejs.org/) with npm. Node.js 24 LTS is a good
-choice for both starters and the Vitest example. Keep Nim on your path
+choice for all starters and the Vitest example. Keep Nim on your path
 because Nifoy calls `nim js` when you build your application.
 
 On Linux x86-64, you can also extract the CLI archive from the release and
 put the `nifoy` executable on your `PATH`. Run `nifoy --version` to check it.
 The binary includes Nifkit. You still need Nim, Node.js and npm for projects.
 
-From the extracted [v0.1 source archive](https://github.com/puffball1567/nifoy/releases/tag/v0.1)
+From the extracted [v0.2 source archive](https://github.com/puffball1567/nifoy/releases/tag/v0.2)
 or a checkout of the tag, run these commands in the directory containing
 `nifoy.nimble`.
 
@@ -40,7 +40,7 @@ nifoy --version
 ```
 
 Nimble installs [Nifkit](https://github.com/puffball1567/nifkit) 0.5.2 or
-later. The v0.1 release reports `nifoy 0.1.0`. If the shell cannot find
+later. The v0.2 release reports `nifoy 0.2.0`. If the shell cannot find
 `nifoy`, add Nimble's binary directory (usually `~/.nimble/bin`) to your
 `PATH` and reopen the terminal.
 
@@ -62,6 +62,7 @@ The first run uses npm to install the frontend packages.
 | Frontend | Create a project | Vite default |
 | --- | --- | --- |
 | React (default) | `nifoy init my-app` | 8 |
+| Ionic React | `nifoy init my-app --framework ionic-react` | 8 |
 | Solid | `nifoy init my-app --framework solid` | 6 |
 
 Run `nifoy init` inside an existing directory to add a frontend. It checks
@@ -82,20 +83,194 @@ by Vite. To use a different destination, edit `outDir` in
 [`nifoy.nif`](#project-settings). Nifoy regenerates `.nifoy/web/` from
 the project sources, so make edits in `frontend/`.
 
+### 4. Try Ionic React and Capacitor
+
+Use Node.js 22 or later for Capacitor 8. Start a separate Ionic project
+and try **Increment** in the browser.
+
+```sh
+nifoy init mobile --framework ionic-react
+cd mobile
+nifoy dev
+```
+
+Stop Vite with Ctrl+C. Edit [ionic.config.nif](examples/ionic/ionic.config.nif)
+for the [Ionic CLI project settings](https://ionicframework.com/docs/cli/configuration).
+Before adding a platform, choose your own app ID and name in
+[capacitor.config.nif](examples/ionic/capacitor.config.nif) using the
+[Capacitor settings reference](https://capacitorjs.com/docs/config).
+
+```nif
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "appId" "com.example.counter")
+  (kv "appName" "Counter"))
+```
+
+Run `nifoy ionic config` to have Nifkit render both settings files into
+`ionic.config.json` and `capacitor.config.json` beside `nifoy.nif`.
+Edit the NIF sources to regenerate them. The starter derives `webDir`
+from `outDir`. The Ionic adapter also generates these files on `dev` and
+`build`, and `nifoy cap` refreshes them before invoking the local CLI.
+
+```sh
+nifoy cap add android
+nifoy cap sync android
+nifoy cap open android
+```
+
+For iOS, use `nifoy cap add ios --packagemanager SPM`, then sync and open
+`ios`. Use Android Studio or Xcode for native builds. See the
+[Ionic guide](examples/ionic/README.md) for existing projects, runtime
+settings, dependency management and platform requirements.
+
+<details>
+<summary>Complete configuration and counter code</summary>
+
+The starter supplies these files. Keep your own app ID and display name in the Capacitor configuration above.
+
+**`nifoy.nif`**  Choose the entry and output directory.
+
+````nif
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Home.nif")
+  (kv "framework" "ionic-react")
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "dist"))
+````
+
+**`ionic.config.nif`**  Declare the project and Capacitor integration for the Ionic CLI.
+
+````nif
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "name" "Nifoy App")
+  (kv "type" "react")
+  (kv "integrations" (oconstr
+    (kv "capacitor" (oconstr)))))
+````
+
+**`frontend/ionic.nif`**  Initialize Ionic React and load the styles.
+
+````nif
+(.nif27)
+(.lang "ts")
+(ts
+  (import "\40ionic/react" (only setupIonicReact))
+  (import "\40ionic/react/css/core.css")
+  (import "\40ionic/react/css/padding.css")
+  (module
+```ts
+setupIonicReact()
+```
+  ))
+````
+
+**`frontend/logic.nim`**  Export the increment function for JavaScript.
+
+````nim
+proc nextCount(current: int): int {.exportc.} =
+  current + 1
+
+{.emit: "export { nextCount };".}
+````
+
+**`frontend/views/Home.nif`**  React holds the count. Each click calls the Nim function to compute the next value.
+
+````nif
+(.nif27)
+(.lang "tsx")
+(tsx
+  (import (nif "../ionic.nif"))
+  (import "react" (only useState))
+  (import "\40ionic/react" (only IonApp IonPage IonContent IonButton))
+  (import (nim "../logic.nim") (only nextCount))
+  (setup
+```ts
+  const [count, setCount] = useState(0)
+  const increment = () => setCount(current => nextCount(current))
+```
+  )
+  (IonApp
+    (IonPage
+      (IonContent
+        (kv className "ion-padding")
+        (h1 "Nifoy and Ionic")
+        (p "Count: " (expr "count"))
+        (IonButton (kv onClick (expr "increment")) "Increment")))))
+````
+
+</details>
+
+### 5. Switch between web and mobile builds
+
+In [examples/ionic](examples/ionic/README.md), build the same screen with the
+default Ionic configuration and the [web configuration](examples/ionic/web.nif).
+For a new Ionic starter, save the following as `web.nif`. The shared screen
+imports Ionic components, so the React configuration declares that dependency.
+
+```nif
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Home.nif")
+  (kv "framework" "react")
+  (kv "dependencies" (oconstr (kv "\40ionic/react" "^8.0.0")))
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "dist-web"))
+```
+
+```sh
+nifoy build
+nifoy --config web.nif build
+nifoy --config web.nif preview
+```
+
+Put Nifoy options **before** the command. Each selection is optional and
+lasts for one invocation. For example, with an existing Android project
+and these additional configuration files you can run
+
+```sh
+nifoy --config phone.nif --entry frontend/views/Home.nif \
+  --ionic-config configs/ionic.nif --capacitor-config configs/android.nif \
+  cap sync android
+```
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--config` or `-c` | `nifoy.nif` | Select the framework, dependencies, output and other project settings. |
+| `--entry` | Selected configuration's `entry` | Start from a different view inside the project. |
+| `--ionic-config` | `ionic.config.nif` | Supply Ionic CLI settings. |
+| `--capacitor-config` | `capacitor.config.nif` | Supply Capacitor settings. |
+
+Pass paths relative to the current directory or use absolute paths.
+Nifoy looks for the project root above the selected config, starting in
+its directory. If there is no `nifoy.nif`, that directory is the root.
+Paths inside NIF stay project-relative. Each config has a sibling lockfile
+such as `web.lock.json`. Commit it alongside the configuration.
+Run one target at a time since they share `.nifoy/web/` and native projects.
+Vite options still follow the command, as in `nifoy build --config vite.mjs`.
+
 ## Commands
 
 Run project commands from any directory under the project root. Nifoy
-finds the nearest `nifoy.nif`. Use `nifoy --help` for CLI usage.
+finds the nearest `nifoy.nif` by default. Use `nifoy --help` for CLI usage.
 
 | Command | Purpose |
 | --- | --- |
-| `nifoy init [DIRECTORY] [--framework NAME]` | Create a React or Solid frontend. |
+| `nifoy init [DIRECTORY] [--framework NAME]` | Create a React, Ionic React or Solid frontend. |
 | `nifoy dev [OPTIONS]` | Start Vite and watch NIF, Nim and browser files. |
 | `nifoy build [OPTIONS]` | Build the production bundle. Use `--watch` to rebuild on changes. |
 | `nifoy preview [OPTIONS]` | Serve the last production build locally. |
 | `nifoy vite [COMMAND] [OPTIONS]` | Run the [project's Vite](#run-vite-through-nifoy) directly. |
 | `nifoy add [--dev] PACKAGE[@VERSION]` | Install one npm dependency and update the configuration and lockfile. |
 | `nifoy test [FILTERS] [OPTIONS]` | Run [Vitest](#test-the-frontend) once or use `--watch`. |
+| `nifoy ionic config` | Generate Ionic and Capacitor JSON from NIF without building. |
+| `nifoy cap (add / sync / copy / open) [PLATFORM] [OPTIONS]` | [Prepare Android or iOS projects](examples/ionic/README.md) with Capacitor. |
 | `nifoy normalize FILE` | Print standard NIF with code fences converted to strings. |
 | `nifoy licenses [--npm]` | Show [CLI notices or installed npm licenses](#third-party-licenses). |
 | `nifoy --version` | Print the installed Nifoy version. |
@@ -112,6 +287,7 @@ nifoy dev
 
 - [Counter](examples/counter) combines React state, another NIF component
   and a Nim function. Its default build destination is `.nifoy/web/dist/`.
+- [Ionic React](examples/ionic/README.md) runs a Nim counter in an Ionic page.
 - [Color palette](examples/assets) mixes NIF, TypeScript, CSS and Nim.
 - [Backend integration](examples/backend/README.md) connects to a separately
   running API with a development proxy and a production manifest.
@@ -298,7 +474,7 @@ template and choose the application's framework with `framework`.
   (kv "outDir" "dist"))
 ```
 
-The Nim CLI selects the React adapter by default. Set `framework` to `solid`
+The Nim CLI selects the React adapter by default. Set `framework` to `ionic-react` for Ionic on React or `solid`
 to switch the default dependencies, Vite plugin, and startup code. Update
 framework-specific imports and state handling in your templates as needed.
 Explicit dependency settings take precedence over adapter defaults.
@@ -339,7 +515,7 @@ and root Nim settings stay watched. Omit `watch` to scan the whole project.
 
 - `nifoy licenses` prints the [third-party notices](THIRD_PARTY_NOTICES.md)
   embedded in the CLI, even outside a project.
-- `nifoy licenses --npm` lists installed packages from the project lockfile,
+- `nifoy licenses --npm` lists installed packages from the web and installed Capacitor lockfiles,
   including development tools. It reads the current installation without
   installing or updating packages.
 - The generated Vite configuration emits `THIRD_PARTY_LICENSES.txt` alongside

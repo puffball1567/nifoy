@@ -3,7 +3,7 @@ import nifkit/[document, json_export]
 import nifoy/[assets, capacitor, files, frameworks, initialize, ionic, licenses, selection, sources, watch]
 
 const
-  NimblePkgVersion {.strdefine.} = "0.2.0"
+  NimblePkgVersion {.strdefine.} = "0.2.1"
   AddUsage = "nifoy add [--dev] PACKAGE[@VERSION]"
   InitUsage = "nifoy init [DIRECTORY] [--framework NAME]"
 

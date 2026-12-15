@@ -1,4 +1,4 @@
-version     = "0.2.0"
+version     = "0.2.1"
 author      = "Nifoy contributors"
 description = "NIF templates and Nim application logic on Vite"
 license     = "MIT"

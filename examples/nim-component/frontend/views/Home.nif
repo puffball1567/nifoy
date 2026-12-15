@@ -1,0 +1,7 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (import (nim "../counter.nim") (only Counter))
+  (main
+    (h1 "Nim component")
+    (Counter)))

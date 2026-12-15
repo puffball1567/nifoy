@@ -1,0 +1,12 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/Home.nif")
+  (kv "framework" "react")
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "public/ui")
+  (kv "backend" (oconstr
+    (kv "base" "/ui/")
+    (kv "manifest" (true))
+    (kv "proxy" (oconstr
+      (kv "/api" "http://127.0.0.1:8080"))))))

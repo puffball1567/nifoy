@@ -1,0 +1,9 @@
+(.nif27)
+(.lang "ts")
+(ts
+  (import "vitest" (only vi))
+  (module
+```ts
+vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+```
+  ))

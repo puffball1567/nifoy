@@ -1,0 +1,24 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (output "src/views/Home.tsx")
+  (import "react" (only useState))
+  (import "./styles/site.css")
+  (import "./components/Palette.tsx" (default Palette))
+  (import "./copy.js" (only copyColor))
+  (import (nim "./color.nim") (only rgbLabel))
+  (setup
+```ts
+  const [selection, setSelection] = useState("Choose a color to copy its hex code.")
+
+  function pick(hex: string) {
+    setSelection(hex + " · " + rgbLabel(parseInt(hex.slice(1), 16)))
+    void copyColor(hex)
+  }
+```
+  )
+  (main
+    (h1 "Coastal colors")
+    (p (kv role "status") (expr "selection"))
+    (Palette (kv onPick (expr "pick")))
+    (a (kv href "/palette.txt") (kv download "palette.txt") "Download the palette")))

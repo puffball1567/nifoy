@@ -1,0 +1,19 @@
+name: Main pull request policy
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  source:
+    name: Require approved main source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check repository and branch
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          SOURCE_BRANCH: ${{ github.head_ref }}
+        run: |
+          test "$SOURCE_REPO" = "$GITHUB_REPOSITORY"
+          [[ "$SOURCE_BRANCH" == devel || "$SOURCE_BRANCH" == hotfix/?* ]]

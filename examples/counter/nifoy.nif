@@ -1,0 +1,12 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Counter.nif")
+  (kv "framework" "react")
+  (kv "devDependencies" (oconstr
+    (kv "vitest" "^5.0.5")
+    (kv "jsdom" "^27.0.1")))
+  (kv "test" (oconstr
+    (kv "runner" "vitest")
+    (kv "setupFiles" (aconstr "tests/setup.nif"))
+    (kv "environment" "jsdom"))))

@@ -1,0 +1,28 @@
+body {
+  background: #f9f6ee;
+  color: #103d52;
+  font: 1rem/1.5 system-ui, sans-serif;
+  margin: 0;
+}
+main {
+  background: url("./waves.svg") no-repeat left top;
+  margin: 12vh auto;
+  padding-top: 2rem;
+  width: min(90%, 32rem);
+}
+h1 { font: 500 clamp(2.5rem, 7vw, 4rem)/1 Georgia, serif; }
+ul { border-radius: 1rem; overflow: hidden; padding: 0; }
+button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  justify-content: space-between;
+  padding: 2rem 1.5rem;
+  width: 100%;
+}
+button:hover, button:focus-visible { background: #0002; }
+a { color: inherit; text-underline-offset: 0.2em; }

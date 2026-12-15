@@ -1,0 +1,355 @@
+# Nifoy
+
+Nifoy is a frontend build tool for NIF templates and Nim code that runs in
+the browser. Nifoy calls Nifkit to resolve imports and generate TypeScript
+and TSX. It compiles the referenced Nim modules to JavaScript and places
+the files in a Vite project. It runs npm to install frontend dependencies
+and Vite to serve or bundle the application.
+
+For example, a React page can request `/api/users` from a Laravel API.
+React Router can handle navigation between screens. Laravel handles the API
+routes, authorization, business rules, and database access. The backend
+keeps its own dependencies, build, server, and deployment process. The same
+division applies when the backend is written in Nim.
+
+**Why “Nifoy”?** It sounds a bit like an English word, and we thought it
+had a cute ring to it.
+
+[Getting Started](#getting-started) · [Commands](#commands) · [日本語ガイド](doc/getting-started.ja.md) · [Changelog](CHANGELOG.md)
+
+## Getting Started
+
+### 1. Install Nifoy
+
+Install [Nim](https://nim-lang.org/install.html) 2.2 or later with Nimble,
+Git, and [Node.js](https://nodejs.org/) with npm. Node.js 24 LTS is a good
+choice for both starters and the Vitest example. Keep Nim on your path
+because Nifoy calls `nim js` when you build your application.
+
+On Linux x86-64, you can also extract the CLI archive from the release and
+put the `nifoy` executable on your `PATH`. Run `nifoy --version` to check it.
+The binary includes Nifkit. You still need Nim, Node.js and npm for projects.
+
+From the extracted [v0.1 source archive](https://github.com/puffball1567/nifoy/releases/tag/v0.1)
+or a checkout of the tag, run these commands in the directory containing
+`nifoy.nimble`.
+
+```sh
+nimble install -y
+nifoy --version
+```
+
+Nimble installs [Nifkit](https://github.com/puffball1567/nifkit) 0.5.2 or
+later. The v0.1 release reports `nifoy 0.1.0`. If the shell cannot find
+`nifoy`, add Nimble's binary directory (usually `~/.nimble/bin`) to your
+`PATH` and reopen the terminal.
+
+### 2. Create a project
+
+From the directory where you keep your projects, run
+
+```sh
+nifoy init my-app
+cd my-app
+nifoy dev
+```
+
+Open the URL printed by Vite. The starter displays **Hello from Nim!**.
+Change the greeting in `frontend/logic.nim` or the markup in
+`frontend/views/Home.nif` and save to see the update. Press Ctrl+C to stop.
+The first run uses npm to install the frontend packages.
+
+| Frontend | Create a project | Vite default |
+| --- | --- | --- |
+| React (default) | `nifoy init my-app` | 8 |
+| Solid | `nifoy init my-app --framework solid` | 6 |
+
+Run `nifoy init` inside an existing directory to add a frontend. It checks
+for conflicts before writing files. If you have a `.gitignore`, add
+`/.nifoy/` and the generated output directory yourself. Keep `nifoy.nif`,
+`nifoy.lock.json` and your source files in version control.
+
+### 3. Build and preview
+
+```sh
+nifoy build
+nifoy preview
+```
+
+New projects write the deployable files to `dist/`, including
+`index.html` and `THIRD_PARTY_LICENSES.txt`. Open the preview URL printed
+by Vite. To use a different destination, edit `outDir` in
+[`nifoy.nif`](#project-settings). Nifoy regenerates `.nifoy/web/` from
+the project sources, so make edits in `frontend/`.
+
+## Commands
+
+Run project commands from any directory under the project root. Nifoy
+finds the nearest `nifoy.nif`. Use `nifoy --help` for CLI usage.
+
+| Command | Purpose |
+| --- | --- |
+| `nifoy init [DIRECTORY] [--framework NAME]` | Create a React or Solid frontend. |
+| `nifoy dev [OPTIONS]` | Start Vite and watch NIF, Nim and browser files. |
+| `nifoy build [OPTIONS]` | Build the production bundle. Use `--watch` to rebuild on changes. |
+| `nifoy preview [OPTIONS]` | Serve the last production build locally. |
+| `nifoy vite [COMMAND] [OPTIONS]` | Run the [project's Vite](#run-vite-through-nifoy) directly. |
+| `nifoy add [--dev] PACKAGE[@VERSION]` | Install one npm dependency and update the configuration and lockfile. |
+| `nifoy test [FILTERS] [OPTIONS]` | Run [Vitest](#test-the-frontend) once or use `--watch`. |
+| `nifoy normalize FILE` | Print standard NIF with code fences converted to strings. |
+| `nifoy licenses [--npm]` | Show [CLI notices or installed npm licenses](#third-party-licenses). |
+| `nifoy --version` | Print the installed Nifoy version. |
+
+## Examples
+
+From the source checkout, try the React counter with
+
+```sh
+cd examples/counter
+nifoy test
+nifoy dev
+```
+
+- [Counter](examples/counter) combines React state, another NIF component
+  and a Nim function. Its default build destination is `.nifoy/web/dist/`.
+- [Color palette](examples/assets) mixes NIF, TypeScript, CSS and Nim.
+- [Backend integration](examples/backend/README.md) connects to a separately
+  running API with a development proxy and a production manifest.
+
+See the [design notes in Japanese](doc/design.md) and [contributing guide](CONTRIBUTING.md).
+
+## Test the frontend
+
+Run `nifoy test` in [examples/counter](examples/counter) to exercise the
+[React counter](examples/counter/frontend/views/Counter.test.nif) in jsdom
+and [call the compiled Nim function](examples/counter/tests/logic.spec.nif)
+directly. Both tests and their [shared setup](examples/counter/tests/setup.nif)
+are NIF files.
+
+For a new project, run `nifoy add --dev vitest`. Add `jsdom` the same way
+for DOM tests. These commands update `devDependencies` and the npm lock.
+Choose a Node.js version supported by the installed Vite and Vitest releases.
+Save a test such as `tests/greeting.spec.nif` in a React starter project.
+
+````nif
+(.nif27)
+(.lang "ts")
+(ts
+  (import "vitest" (only it expect))
+  (import (nim "../frontend/logic.nim") (only greeting))
+  (module
+```ts
+it("greets the visitor", () => {
+  expect(greeting()).toBe("Hello from Nim!")
+})
+```
+  ))
+````
+
+`module` puts the test body at the top level of the generated file.
+Use `(ts …)` for plain TypeScript and `(tsx …)` when the test contains JSX.
+Nifkit changes only the final extension. For example, the counter's
+`logic.spec.nif` generates `logic.spec.ts` and `Counter.test.nif` generates
+`Counter.test.tsx`. Both can import components, other NIF modules and Nim code.
+Vitest runs once by default and returns a nonzero exit status on failure.
+
+```sh
+nifoy test
+nifoy test tests/greeting.spec.nif
+nifoy test --watch
+nifoy test -- -t "greets the visitor"
+```
+
+Nifoy discovers `*.test.nif` and `*.spec.nif` in the top-level directory
+containing the app entry and in `tests/`. A root-level entry selects the
+whole project. Override discovery with `test.dirs`. For example, the
+following optional field in `nifoy.nif` configures DOM tests with shared setup.
+
+```nif
+(kv "test" (oconstr
+  (kv "runner" "vitest")
+  (kv "dirs" (aconstr "frontend" "tests"))
+  (kv "environment" "jsdom")
+  (kv "setupFiles" (aconstr "tests/setup.nif"))))
+```
+
+Vitest is the supported runner. Omit `setupFiles` when no setup is needed.
+Setup paths are project-relative. Use a TS or TSX module written in NIF
+or a mirrored JS/TS file. Nifoy forwards the other Vitest options and uses
+the framework's Vite plugin. Tests, imported modules and mirrored assets live
+under `.nifoy/web/.tests/`, sharing the app's npm installation. Vitest
+paths such as coverage output are relative to that directory. For custom
+`output` paths, keep the Vitest filename pattern. You can still select a
+test by its original NIF path. A short filename selects all matching tests.
+
+`--watch` watches both NIF and Nim changes. `--coverage` and `--ui` pass
+through to Vitest. Install the matching `@vitest/coverage-v8` or
+`@vitest/ui` version with `nifoy add --dev` before using those options.
+
+## Run Vite through Nifoy
+
+Use the project's installed Vite from any directory inside the project.
+Nifoy forwards options as individual arguments. The optional `--` separator
+can follow the Nifoy command.
+
+```sh
+nifoy dev --port 3010 --open
+nifoy build --mode staging --sourcemap
+nifoy preview --port 4173
+nifoy vite --version
+nifoy vite build --help
+```
+
+`nifoy vite` starts the development server. `nifoy vite build` and
+`nifoy vite preview` also accept the same options as their shorter forms.
+`nifoy build --watch` keeps both Nifoy's source watcher and Vite's bundler
+running. Run a build before `preview` to serve the last production bundle.
+Preview leaves the frontend sources untouched.
+
+Vite runs in `.nifoy/web/`, so its relative path arguments use that
+directory. Use `outDir` in `nifoy.nif` for a project-relative destination.
+Help and version requests skip template and Nim compilation. Nifoy installs
+the project's dependencies first if Vite is missing.
+
+## Templates and output paths
+
+Use `(tsx …)` for components and modules with JSX. Use `(ts …)` with a
+`module` body for plain TypeScript. An optional standalone `(.lang "tsx")`
+or `(.lang "ts")` header must match the body. A custom output such as
+`(output "src/views/Home.tsx")` must use the corresponding extension.
+A template import uses the source path, such as
+`(import (nif "../components/Button.nif") (default Button))`.
+Nifkit reads the target template's output path and computes the import
+specifier. A Nim import can supply its output path separately.
+
+```nif
+(import (nim "../logic.nim" (output "src/logic/counter.js"))
+  (only nextCount as incrementCount))
+```
+
+Source imports resolve from the template that declares them. Output paths
+resolve inside `.nifoy/web`. When omitted, an output follows the source's
+project-relative path under `src/` with a `.ts`, `.tsx` or `.js` extension. Public
+Nim functions need an ES module export, as shown in the counter example.
+
+A `setup` string becomes the body before the component's JSX return.
+An `expr` string becomes a JSX expression in an attribute or child.
+Nifoy accepts line-delimited `ts`, `tsx`, `js`, or `jsx` fences and converts
+them to standard NIF string nodes. Use a longer backtick fence when the
+embedded code contains a matching fence line. The `ts` and `tsx` nodes and their
+children survive NIF/BIF exchange as ordinary compound nodes. Compile
+trusted templates because their TypeScript becomes part of the application.
+
+## Mix NIF with existing frontend code
+
+Run `nifoy dev` in [examples/assets](examples/assets) to try the color palette.
+The [NIF page](examples/assets/frontend/Home.nif) uses a TypeScript `setup`
+block for React state and a click handler. It passes the handler to a
+[handwritten TSX component](examples/assets/frontend/components/Palette.tsx)
+with `(kv onPick (expr "pick"))`. A [Nim function](examples/assets/frontend/color.nim)
+converts the selected color to RGB. A JavaScript helper copies the hex code.
+
+Put local modules and styles next to the templates that use them.
+
+```nif
+(tsx
+  (import "./styles/site.css")
+  (import "./components/Title.tsx" (default Title))
+  (main (Title)))
+```
+
+Nifoy mirrors browser files into `.nifoy/web/src/` with their project-relative
+paths. With an entry of `frontend/views/Home.nif`, it scans `frontend/`.
+An entry at the project root selects the whole project. Set `assetDirs` to
+choose the directories explicitly, for example
+`(kv "assetDirs" (aconstr "frontend" "shared/ui"))`. An empty array disables
+mirroring. Keep backend sources outside these directories.
+
+- Supported files include JS, JSX, TS, TSX, JSON, CSS, images, fonts, and media.
+  Vite processes imports and CSS `url()` references. Only files used by the
+  application enter the bundle.
+- When a template uses a custom `output`, Nifoy adjusts relative string imports
+  that point to mirrored files. Package names and TypeScript inside `setup`
+  and `expr` pass through unchanged. A handwritten file that would overwrite
+  a generated module stops the build.
+- During `nifoy dev`, edits to mirrored files go straight to Vite without a
+  Nim rebuild. Adding, renaming, or deleting a file updates the build plan.
+  The `watch` setting controls NIF and Nim sources independently.
+
+For files that need a fixed URL, put them in the project's `public/` directory.
+Vite serves and copies them as-is. For example, `public/palette.txt` becomes
+`dist/palette.txt` in the palette example. Use `vite.publicDir` to select a
+different directory relative to `.nifoy/web/` or set it to `(false)` to disable
+public files. Nifoy disables the automatic mapping if the output directory
+overlaps `public/`, as it does for a backend serving `public/ui/`.
+
+## Project settings
+
+Use the NIF JSON dialect for `nifoy.nif`. Set `entry` to the project-relative
+template and choose the application's framework with `framework`.
+
+```nif
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/views/Home.nif")
+  (kv "framework" "react")
+  (kv "watch" (aconstr "frontend"))
+  (kv "outDir" "dist"))
+```
+
+The Nim CLI selects the React adapter by default. Set `framework` to `solid`
+to switch the default dependencies, Vite plugin, and startup code. Update
+framework-specific imports and state handling in your templates as needed.
+Explicit dependency settings take precedence over adapter defaults.
+
+Optional settings include `dependencies`, `devDependencies`, `vite`, and `tsconfig`.
+For scoped npm packages, encode `@` as `\40` in NIF strings. The Solid
+adapter targets Solid 1 and `vite-plugin-solid`.
+
+Nifoy generates `package.json`, `tsconfig.json`, and `vite.config.mjs` inside
+`.nifoy/web`. Keep `nifoy.lock.json` with the project to restore the same
+npm dependencies.
+
+## Use an existing backend
+
+The frontend and backend can live in separate repositories or share one.
+During development, run the API separately and use `backend.proxy` to forward
+requests from Vite. In production, deploy the frontend bundle independently
+or write it to a directory served by the backend. The production server
+handles API routing and any fallback to `index.html` for client-side routes.
+
+Set `outDir` to a subdirectory of the directory containing `nifoy.nif`.
+This takes precedence over `vite.build.outDir`, which retains its Vite-relative
+meaning when `outDir` is absent. Generated modules stay under `.nifoy/web`.
+Choose a dedicated output directory. Nifoy keeps unrelated files by default
+when you set `outDir`, but a build replaces files with matching names.
+
+The [backend example](examples/backend/README.md) serves the same frontend
+with Jazzy Framework or Prologue. It also describes how to connect Laravel,
+Gin, Rails, Express, FastAPI, and Django. The backend runs independently.
+The frontend selects the development proxy, public URL, and asset manifest
+through [`nifoy.nif`](examples/backend/nifoy.nif).
+
+Use `watch` to restrict NIF and Nim source monitoring to project-relative directories,
+such as `(kv "watch" (aconstr "frontend" "shared"))`. The project configuration
+and root Nim settings stay watched. Omit `watch` to scan the whole project.
+
+## Third-party licenses
+
+- `nifoy licenses` prints the [third-party notices](THIRD_PARTY_NOTICES.md)
+  embedded in the CLI, even outside a project.
+- `nifoy licenses --npm` lists installed packages from the project lockfile,
+  including development tools. It reads the current installation without
+  installing or updating packages.
+- The generated Vite configuration emits `THIRD_PARTY_LICENSES.txt` alongside
+  the production bundle. It includes npm package names, versions, available
+  license and notice texts, and Nim's license if the bundle imports
+  Nim-generated JavaScript. This file adds no UI to the application.
+
+For libraries or assets that the bundler cannot identify, such as external
+Nim packages and files in `public/`, add their notices to
+`THIRD_PARTY_NOTICES.txt` next to `nifoy.nif`. Nifoy appends that text to
+the generated report. Check the report and any missing-license warnings
+before distributing the bundle. If you replace the generated Vite config
+with `--config`, your configuration controls license generation.

@@ -1,0 +1,6 @@
+(.nif27)
+(.lang "json")
+(oconstr
+  (kv "entry" "frontend/Home.nif")
+  (kv "framework" "react")
+  (kv "outDir" "dist"))

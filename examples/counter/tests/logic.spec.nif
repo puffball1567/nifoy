@@ -1,0 +1,12 @@
+(.nif27)
+(.lang "ts")
+(ts
+  (import "vitest" (only it expect))
+  (import (nim "../frontend/logic.nim") (only nextCount))
+  (module
+```ts
+it("increments a count in Nim", () => {
+  expect(nextCount(41)).toBe(42)
+})
+```
+  ))

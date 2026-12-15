@@ -1,0 +1,69 @@
+name: Compatibility
+on:
+  pull_request:
+    branches: [main, devel]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [devel]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    name: Required compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROMOTION: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'devel' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify successful devel CI
+        if: env.PROMOTION == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_REPO" = "$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/devel" --jq .commit.sha)" = "$HEAD_SHA"
+          git diff --quiet "$HEAD_SHA" "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/compatibility.yml/runs?branch=devel&event=push&head_sha=$HEAD_SHA&status=success" |
+            jq -e --arg sha "$HEAD_SHA" 'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success")'
+      - uses: jiro4989/setup-nim-action@v2
+        if: env.PROMOTION != 'true'
+        with:
+          nim-version: '2.2.10'
+      - uses: actions/setup-node@v5
+        if: env.PROMOTION != 'true'
+        with:
+          node-version: '24'
+      - name: Install and test Nifoy
+        if: env.PROMOTION != 'true'
+        run: |
+          nimble install -y
+          nimble test -y
+          node --test tests/test_notices.mjs
+      - name: Build both starters and run Vitest
+        if: env.PROMOTION != 'true'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.nimble/bin:$PATH"
+          nifoy --version
+          nifoy licenses > "$RUNNER_TEMP/licenses.txt"
+          for framework in react solid; do
+            app="$RUNNER_TEMP/demo-$framework"
+            nifoy init "$app" --framework "$framework"
+            (cd "$app" && nifoy build && test -s dist/index.html && test -s dist/THIRD_PARTY_LICENSES.txt)
+          done
+          cd examples/counter
+          nifoy test
+          nifoy test tests/logic.spec.nif
+          nifoy build

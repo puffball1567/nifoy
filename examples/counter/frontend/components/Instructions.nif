@@ -1,0 +1,5 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (output "src/ui/Instructions.tsx")
+  (p "The increment function is written in Nim."))

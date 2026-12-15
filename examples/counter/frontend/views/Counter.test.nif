@@ -1,0 +1,27 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (import "vitest" (only it expect))
+  (import "react" (only act))
+  (import "react-dom/client" (only createRoot))
+  (import (nif "./Counter.nif") (default Counter))
+  (module
+```tsx
+it("increments the displayed count and stops at ten", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  try {
+    await act(() => root.render(<Counter />))
+    const button = container.querySelector("button")!
+    expect(container.querySelector("p:last-of-type")?.textContent).toBe("Count: 0")
+    for (let i = 0; i < 10; i++) {
+      await act(() => button.click())
+    }
+    expect(container.querySelector("p:last-of-type")?.textContent).toBe("Count: 10")
+    expect(button.disabled).toBe(true)
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+```
+  ))

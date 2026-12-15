@@ -1,0 +1,26 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (output "src/views/Counter.tsx")
+  (import "react" (only useState))
+  (import (nif "../components/Instructions.nif") (default Instructions))
+  (import (nim "../logic.nim" (output "src/logic/counter.js"))
+    (only nextCount as incrementCount))
+  (setup
+```ts
+  const [count, setCount] = useState(0)
+  const atLimit = count >= 10
+
+  function handleClick() {
+    setCount(current => incrementCount(current))
+  }
+```
+  )
+  (main
+    (h1 "Counter")
+    (Instructions)
+    (p "Count: " (expr "count"))
+    (button
+      (kv onClick (expr "handleClick"))
+      (kv disabled (expr "atLimit"))
+      "+1")))

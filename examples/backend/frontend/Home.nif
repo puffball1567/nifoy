@@ -1,0 +1,22 @@
+(.nif27)
+(.lang "tsx")
+(tsx
+  (setup
+```ts
+  async function loadGreeting() {
+    const output = document.getElementById("greeting")!
+    output.textContent = "Loading…"
+    try {
+      const response = await fetch("/api/greeting")
+      if (!response.ok) throw new Error(response.statusText)
+      output.textContent = await response.text()
+    } catch {
+      output.textContent = "Could not load the greeting. Check the API server."
+    }
+  }
+```
+  )
+  (main
+    (h1 "Nifoy")
+    (button (kv onClick (expr "loadGreeting")) "Ask the server")
+    (p (kv id "greeting") (kv role "status") "Ready")))
